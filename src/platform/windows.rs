@@ -1369,8 +1369,8 @@ fn get_valid_subkey() -> String {
 
 // Return install options other than InstallLocation.
 pub fn get_install_options() -> String {
-    let app_name = crate::get_app_name();
-    let subkey = format!(".{}", app_name.to_lowercase());
+    // SmartAtendy (alteração 8): as chaves do registro do esquema são as de smartatendy-remoto.
+    let subkey = format!(".{}", crate::smartatendy::ESQUEMA_URI);
     let mut opts = HashMap::new();
 
     let desktop_shortcuts = get_reg_of_hkcr(&subkey, REG_NAME_INSTALL_DESKTOPSHORTCUTS);
@@ -1397,7 +1397,8 @@ pub fn get_silent_install_options(printer_override: Option<bool>) -> &'static st
         Some(override_value) => override_value,
         None => {
             let app_name = crate::get_app_name();
-            let subkey = format!(".{}", app_name.to_lowercase());
+            // SmartAtendy (alteração 8): as chaves do registro do esquema são as de smartatendy-remoto.
+            let subkey = format!(".{}", crate::smartatendy::ESQUEMA_URI);
             let printer = get_reg_of_hkcr(&subkey, REG_NAME_INSTALL_PRINTER);
             printer.as_deref() == Some("1")
                 && remote_printer::is_rd_printer_installed(&app_name).unwrap_or_else(|err| {
@@ -1575,7 +1576,8 @@ fn get_after_install(
     reg_value_printer: Option<String>,
 ) -> String {
     let app_name = crate::get_app_name();
-    let ext = app_name.to_lowercase();
+    // SmartAtendy (alteração 8): registra o esquema smartatendy-remoto:// (e a extensão do mesmo nome).
+    let ext = crate::smartatendy::ESQUEMA_URI.to_owned();
     let nested_exe = escape_nested_cmd_ampersands(exe);
 
     // reg delete HKEY_CURRENT_USER\Software\Classes for
@@ -1846,7 +1848,8 @@ fn get_before_uninstall(kill_self: bool) -> ResultType<String> {
     let app_name = crate::get_app_name();
     let (_, _, _, exe) = get_install_info();
     let remove_service = service_control_command("remove", &exe, false)?;
-    let ext = app_name.to_lowercase();
+    // SmartAtendy (alteração 8): apaga o registro do esquema smartatendy-remoto://.
+    let ext = crate::smartatendy::ESQUEMA_URI.to_owned();
     let filter = if kill_self {
         "".to_string()
     } else {
@@ -2195,8 +2198,8 @@ pub fn update_install_option(k: &str, v: &str) -> ResultType<()> {
     if ![REG_NAME_INSTALL_PRINTER].contains(&k) || !["0", "1"].contains(&v) {
         return Ok(());
     }
-    let app_name = crate::get_app_name();
-    let ext = app_name.to_lowercase();
+    // SmartAtendy (alteração 8): as chaves do registro do esquema são as de smartatendy-remoto.
+    let ext = crate::smartatendy::ESQUEMA_URI;
     let cmds =
         format!("chcp 65001 && reg add HKEY_CLASSES_ROOT\\.{ext} /f /v {k} /t REG_SZ /d \"{v}\"");
     run_cmds(cmds, false, "update_install_option")?;

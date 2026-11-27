@@ -1239,7 +1239,8 @@ pub fn is_rustdesk() -> bool {
 
 #[inline]
 pub fn get_uri_prefix() -> String {
-    format!("{}://", get_app_name().to_lowercase())
+    // SmartAtendy (alteração 8): smartatendy-remoto://, e não o nome interno em minúsculas.
+    format!("{}://", crate::smartatendy::ESQUEMA_URI)
 }
 
 #[cfg(target_os = "macos")]

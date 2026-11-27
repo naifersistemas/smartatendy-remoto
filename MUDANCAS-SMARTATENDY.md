@@ -65,6 +65,25 @@ faz quando o técnico escolhe a sessão na lista, depois de autorizado). O fork 
 linha de comando, antes de a senha ir para o técnico. Continua uma sessão remota por máquina de cada vez: a troca
 reabre o `--server` na sessão nova, o que derruba uma conexão que estivesse aberta.
 
+## Alteração 8: o esquema `smartatendy-remoto://`
+
+O original deriva o esquema do nome do aplicativo em minúsculas (daria `smartatendyremoto://`). Agora vem de
+`smartatendy::ESQUEMA_URI`, sempre do mesmo jeito em todos os lugares (o registro e a leitura têm de bater).
+
+| Arquivo | O que mudou |
+|---|---|
+| `src/common.rs`, `get_uri_prefix` | `smartatendy-remoto://`. É o que o Flutter compara com o endereço recebido (`mainUriPrefixSync`). |
+| `src/platform/windows.rs`, `get_after_install` | Registra `HKCR\smartatendy-remoto` (o protocolo, com `URL Protocol`) e `HKCR\.smartatendy-remoto` na instalação do próprio Remoto (a do técnico). |
+| `src/platform/windows.rs`, `get_before_uninstall` | Apaga as mesmas chaves na desinstalação. |
+| `src/platform/windows.rs`, `get_install_options`, `get_silent_install_options`, `update_install_option` | Leem e gravam as opções de instalação na mesma chave `HKCR\.smartatendy-remoto`. |
+| `src/core_main.rs`, `core_main_invoke_new_connection` | A extensão que sai do ID é `.smartatendy-remoto`. |
+
+Os endereços que o Remoto do técnico entende (os do original, com o esquema novo):
+`smartatendy-remoto://connection/new/{ID}?password={SENHA}`, `smartatendy-remoto://connect/{ID}?password={SENHA}`
+(e `file-transfer`, `terminal`, `view-camera`, `port-forward` no lugar de `connect`) e `smartatendy-remoto://{ID}`.
+No cliente, o esquema não é registrado: quem instala o Remoto ali é o instalador do agente (ADR 0031), e o modo
+cliente não abre endereços (alteração 5).
+
 ## Construção (GitHub Actions)
 
 | Arquivo | O que mudou e por quê |
