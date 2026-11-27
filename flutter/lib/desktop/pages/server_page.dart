@@ -1,6 +1,7 @@
 // original cm window in Sciter version.
 
 import 'dart:async';
+import 'dart:io' show exit;
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -29,6 +30,28 @@ import '../../models/server_model.dart';
 /// sets it (`ConnectionManagerState`) and the handler that reads it (`_DesktopServerPageState`)
 /// are different widgets.
 bool _cmClosedByOperator = false;
+
+/// SmartAtendy (alteração 6): a janela de conexão sai com o código 2 quando o cliente encerra (o Encerrar,
+/// ou fechar a janela com o técnico conectado). O agente lê esse código como "o cliente encerrou"; outro
+/// fim (o técnico fechou o Remoto dele, a rede caiu) sai com 0 e vale como queda.
+const int kSaidaEncerradaPeloCliente = 2;
+
+/// SmartAtendy (alteração 6): fecha as conexões (como o fechar da janela do original) e sai do processo com o
+/// código 2 se havia um técnico conectado. Nunca volta: o processo termina aqui.
+Future<void> _encerrarPeloCliente() async {
+  final haviaTecnico =
+      gFFI.serverModel.clients.any((client) => !client.disconnected);
+  _cmClosedByOperator = true;
+  await Future.wait([gFFI.serverModel.closeAll(byOperator: true), gFFI.close()])
+      .timeout(const Duration(seconds: 3), onTimeout: () => []);
+  // Dá tempo de o aviso de fechar chegar ao serviço do Remoto antes de o processo sair.
+  for (var i = 0;
+      i < 15 && gFFI.serverModel.clients.any((client) => !client.disconnected);
+      i++) {
+    await Future.delayed(const Duration(milliseconds: 100));
+  }
+  exit(haviaTecnico ? kSaidaEncerradaPeloCliente : 0);
+}
 
 class DesktopServerPage extends StatefulWidget {
   const DesktopServerPage({Key? key}) : super(key: key);
@@ -338,8 +361,8 @@ class ConnectionManagerState extends State<ConnectionManager>
     var tabController = gFFI.serverModel.tabController;
     final connLength = tabController.length;
     if (connLength <= 1) {
-      _cmClosedByOperator = true;
-      windowManager.close();
+      // SmartAtendy (alteração 6): fechar a janela é encerrar; sai com o código 2 se havia técnico.
+      await _encerrarPeloCliente();
       return true;
     } else {
       final bool res;
@@ -352,8 +375,8 @@ class ConnectionManagerState extends State<ConnectionManager>
       if (res) {
         // After the dialog, never before it: an external close while it is open must not
         // inherit an intent the user had not expressed yet.
-        _cmClosedByOperator = true;
-        windowManager.close();
+        // SmartAtendy (alteração 6): fechar a janela é encerrar; sai com o código 2 se havia técnico.
+        await _encerrarPeloCliente();
       }
       return res;
     }
@@ -461,9 +484,10 @@ class _CmHeaderState extends State<_CmHeader>
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
+          // SmartAtendy (alteração 2): as cores da marca no lugar do azul do RustDesk.
           colors: [
-            Color(0xff00bfe1),
-            Color(0xff0071ff),
+            Color(0xff6d5dfc),
+            Color(0xff4b3bd2),
           ],
         ),
       ),
@@ -485,7 +509,10 @@ class _CmHeaderState extends State<_CmHeader>
               children: [
                 FittedBox(
                     child: Text(
-                  client.name,
+                  // SmartAtendy (alteração 6): "SmartAtendy — {nome do técnico} conectado".
+                  client.authorized && !client.disconnected
+                      ? 'SmartAtendy — ${client.name} conectado'
+                      : client.name,
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -1037,10 +1064,11 @@ class _CmControlPanel extends StatelessWidget {
         Row(
           children: [
             Expanded(
+              // SmartAtendy (alteração 6): o Encerrar fecha a conexão e a janela sai com o código 2.
               child: buildButton(context,
                   color: Colors.redAccent,
-                  onClick: handleDisconnect,
-                  text: 'Disconnect',
+                  onClick: () => _encerrarPeloCliente(),
+                  text: 'Encerrar',
                   icon: Icon(
                     Icons.link_off_rounded,
                     color: Colors.white,

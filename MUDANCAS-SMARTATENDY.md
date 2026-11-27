@@ -100,6 +100,34 @@ Ficaram com o logo do RustDesk, fora do Windows: `res/mac-icon.png`, `res/mac-tr
 `res/logo-header.svg`, `res/design.svg`, `res/rustdesk-banner.svg` (macOS, a tela Sciter e o README). Trocar
 quando houver o build do técnico para macOS.
 
+## Alteração 4: sem links e textos do site do RustDesk
+
+| Arquivo | O que mudou |
+|---|---|
+| `src/common.rs`, `do_check_software_update` | A verificação de atualização do original desligada (no núcleo, acima). |
+| `src/smartatendy.rs` | `hide-powered-by-me` (o "Powered by RustDesk" com o link) e `hide-help-cards` embutidos; `allow-auto-update` e `enable-check-update` fixos em `N`. |
+| `flutter/lib/desktop/pages/desktop_setting_page.dart`, "Sobre" | Sem "Privacy Statement" e "Website" (os dois iam para rustdesk.com); no lugar, "Código-fonte (AGPL-3.0)", com o link do fork. O aviso de autoria (Copyright da Purslane Tech e a licença) fica, como a AGPL pede, no fundo com a cor do SmartAtendy. |
+| `flutter/lib/desktop/pages/install_page.dart` | O link do contrato na instalação (a do técnico) vai para a licença no fork, e não para rustdesk.com. |
+
+Ficaram no código, sem aparecer no Remoto do SmartAtendy: o guia do servidor público (`connection_page.dart`, só
+com o servidor público, que o fork não usa), os avisos de versão nova (`desktop_home_page.dart`, só com
+atualização, que está desligada), os links de documentação do Linux e as telas do celular (fora do build).
+Os textos traduzidos que dizem "RustDesk" aparecem como "SmartAtendy" (`src/lang.rs`, alteração 1).
+
+## Alteração 6: a janela de conexão
+
+| Arquivo | O que mudou |
+|---|---|
+| `flutter/lib/desktop/pages/server_page.dart`, `_CmHeader` | Com o técnico conectado, o título do cartão é **"SmartAtendy — {nome do técnico} conectado"** (o nome é o que o Remoto do técnico manda, o `display-name` dele). O fundo do cartão tem as cores da marca. |
+| `flutter/lib/desktop/pages/server_page.dart`, `_CmControlPanel.buildAuthorized` | O botão "Disconnect" virou **Encerrar**. |
+| `flutter/lib/desktop/pages/server_page.dart`, `_encerrarPeloCliente` | **Novo.** O Encerrar (e o fechar da janela, que no original também derruba as conexões) fecha as conexões como o original faz ao fechar a janela, espera até 1,5 s o aviso chegar ao serviço e termina o processo com **o código 2** se havia um técnico conectado (com 0 se não). Outro fim da janela (o técnico fechou o Remoto dele e o cliente fechou o aviso de desconectado, a rede caiu) segue o do original, com 0. É o código que o adaptador do agente lê (`SAIDA_ENCERRADA_PELO_CLIENTE = 2`). |
+| `flutter/lib/desktop/pages/server_page.dart`, `handleWindowCloseButton` | Fechar a janela pelo X passa por `_encerrarPeloCliente`. |
+
+A janela de conexão continua a do original (o processo `smartatendy-remoto.exe --cm`), aberta pelo `--server` do
+serviço na sessão do usuário: o pai dela é o `--server`, que roda como SYSTEM com a mesma imagem e nasceu antes
+(`connection.rs`, `start_ipc` → `run_as_user` → `CreateProcessAsUserW`). É o que o adaptador do agente confere.
+No modo cliente, a aprovação é só por senha e a janela nunca se esconde (`allow-hide-cm` fixo em `N`).
+
 ## Alteração 8: o esquema `smartatendy-remoto://`
 
 O original deriva o esquema do nome do aplicativo em minúsculas (daria `smartatendyremoto://`). Agora vem de

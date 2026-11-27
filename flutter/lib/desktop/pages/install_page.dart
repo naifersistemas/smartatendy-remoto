@@ -230,12 +230,13 @@ class _InstallPageBodyState extends State<_InstallPageBody>
                         children: [
                           Text(translate('agreement_tip'))
                               .marginOnly(bottom: em),
+                          // SmartAtendy (alteração 4): a licença (AGPL-3.0) no código do fork, e não o site do RustDesk.
                           InkWell(
                             hoverColor: Colors.transparent,
                             onTap: () => launchUrlString(
-                                'https://rustdesk.com/privacy.html'),
+                                'https://github.com/naifersistemas/smartatendy-remoto/blob/smartatendy/LICENCE'),
                             child: Tooltip(
-                              message: 'https://rustdesk.com/privacy.html',
+                              message: 'https://github.com/naifersistemas/smartatendy-remoto/blob/smartatendy/LICENCE',
                               child: Row(children: [
                                 Icon(Icons.launch_outlined, size: 16)
                                     .marginOnly(right: 5),
