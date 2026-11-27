@@ -1177,6 +1177,11 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 // Because the url is always `https://api.rustdesk.com/version/latest`.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
+    // SmartAtendy (alteração 4): nunca pergunta ao RustDesk se há versão nova; a atualização vem pelo
+    // instalador do agente.
+    if crate::smartatendy::SEM_ATUALIZACAO_DO_ORIGINAL {
+        return Ok(());
+    }
     let (request, url) =
         hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
     let proxy_conf = Config::get_socks();
@@ -2507,6 +2512,12 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    // SmartAtendy (alterações 1, 3, 5 e 7): a configuração vem compilada (src/smartatendy.rs); o custom.txt
+    // do RustDesk não é lido.
+    crate::smartatendy::aplicar();
+    if crate::smartatendy::IGNORA_O_CUSTOM_TXT {
+        return;
+    }
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

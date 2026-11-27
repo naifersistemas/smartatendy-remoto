@@ -271,7 +271,8 @@ pub fn translate_locale(name: String, locale: &str) -> String {
                 && !name.starts_with("upgrade_rustdesk_server_pro")
                 && name != "powered_by_me"
             {
-                let app_name = crate::get_app_name();
+                // SmartAtendy (alteração 1): nos textos, o nome que aparece, não o interno.
+                let app_name = crate::smartatendy::NOME.to_owned();
                 if !app_name.contains("RustDesk") {
                     s = s.replace("RustDesk", &app_name);
                 } else {

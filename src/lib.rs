@@ -21,6 +21,9 @@ mod rendezvous_mediator;
 pub use self::rendezvous_mediator::*;
 /// cbindgen:ignore
 pub mod common;
+// SmartAtendy (alterações 1, 3, 4, 5, 7, 9 e 10): o que o fork acrescenta, num lugar só.
+/// cbindgen:ignore
+pub mod smartatendy;
 #[cfg(not(any(target_os = "ios")))]
 pub mod ipc;
 #[cfg(not(any(

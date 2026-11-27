@@ -1503,6 +1503,11 @@ fn get_install_info_with_subkey(subkey: String) -> (String, String, String, Stri
         crate::get_app_name()
     );
     let exe = format!("{}\\{}.exe", path, crate::get_app_name());
+    // SmartAtendy (alteração 5): no modo cliente, a instalação é a do instalador do agente
+    // (%ProgramFiles%\SmartAtendy\remoto\smartatendy-remoto.exe), sem as chaves de instalação do RustDesk.
+    if let Some((path, exe)) = crate::smartatendy::instalacao_do_cliente() {
+        return (subkey, path, start_menu, exe);
+    }
     (subkey, path, start_menu, exe)
 }
 

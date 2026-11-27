@@ -94,6 +94,16 @@ pub fn core_main() -> Option<CoreMainAction> {
         }
         i += 1;
     }
+    // SmartAtendy (alteração 5): no modo cliente não há janela principal nem conexão de saída; só os
+    // comandos (`--service`, `--server`, `--cm`, `--get-id`, `--password`, `--sessao-windows`...).
+    if crate::smartatendy::modo_cliente()
+        && (_is_flutter_invoke_new_connection
+            || args.first().map_or(true, |arg| {
+                !arg.starts_with("--") || arg == "--install" || arg == "--noinstall"
+            }))
+    {
+        return None;
+    }
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     if args.is_empty() {
         #[cfg(target_os = "linux")]
@@ -422,6 +432,13 @@ pub fn core_main() -> Option<CoreMainAction> {
                 import_config(&filepath);
             }
             return None;
+        } else if args[0] == "--sessao-windows" {
+            // SmartAtendy (alteração 10): o serviço do Remoto passa a atender a sessão N do Windows; sai
+            // com 0 se passou e com 1 se não (fica o padrão do RustDesk).
+            #[cfg(windows)]
+            std::process::exit(crate::smartatendy::atender_sessao(args.get(1)));
+            #[cfg(not(windows))]
+            return None;
         } else if args[0] == "--password" {
             if is_cli_setting_change_disabled() {
                 println!("Settings are disabled!");
@@ -432,6 +449,17 @@ pub fn core_main() -> Option<CoreMainAction> {
                 return None;
             }
             if args.len() == 2 {
+                // SmartAtendy (senha pela entrada padrão): `--password -` lê a senha de uma linha da
+                // entrada padrão, para ela não ficar na linha de comando; `--password SENHA` segue igual.
+                if args[1] == "-" {
+                    match crate::smartatendy::ler_senha_da_entrada() {
+                        Some(senha) => args[1] = senha,
+                        None => {
+                            println!("No password on standard input!");
+                            return None;
+                        }
+                    }
+                }
                 if crate::platform::is_installed() && is_root() {
                     if let Err(err) = crate::ipc::set_permanent_password(args[1].to_owned()) {
                         println!("{err}");

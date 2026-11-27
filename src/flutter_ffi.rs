@@ -1147,7 +1147,8 @@ pub fn main_get_app_name() -> String {
 }
 
 pub fn main_get_app_name_sync() -> SyncReturn<String> {
-    SyncReturn(get_app_name())
+    // SmartAtendy (alteração 1): o nome que aparece (títulos e textos); o interno fica no main_get_app_name.
+    SyncReturn(crate::smartatendy::NOME.to_owned())
 }
 
 pub fn main_uri_prefix_sync() -> SyncReturn<String> {

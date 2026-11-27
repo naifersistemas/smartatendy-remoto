@@ -31,6 +31,40 @@ Este é o **Remoto** do SmartAtendy: um fork do RustDesk rebatizado, sob a AGPL-
   4. Subir o `n` de `-sa.{n}` (ou voltar a `1` com a versão nova) em `src/smartatendy.rs` e no workflow.
   5. Build no Actions, checklist de validação do `docs/fork/fork-rustdesk.md` e a tag `{versao}-sa.{n}`.
 
+## Os nomes
+
+| Para quê | Nome | Onde |
+|---|---|---|
+| O que aparece (telas, textos, títulos) | `SmartAtendy` | `smartatendy::NOME` |
+| O nome interno do RustDesk (`APP_NAME`): serviço do Windows, pastas de configuração (`%AppData%\SmartAtendyRemoto`), canais de IPC, chaves do registro | `SmartAtendyRemoto` | `smartatendy::NOME_INTERNO` |
+| O executável | `smartatendy-remoto.exe` | `flutter/windows/CMakeLists.txt` |
+| O esquema de URI | `smartatendy-remoto://` | `smartatendy::ESQUEMA_URI` |
+
+O nome interno não é `SmartAtendy` de propósito: o RustDesk deriva dele o executável que procura e mata
+(`taskkill /IM {APP_NAME}.exe`), a pasta que apaga na desinstalação (`%ProgramFiles%\{APP_NAME}`), o serviço e as
+pastas de configuração. Com `SmartAtendy`, ele acertaria o `smartatendy.exe` e a pasta do agente.
+
+## O núcleo: `src/smartatendy.rs` e os ganchos
+
+| Arquivo | Alteração | O que mudou e por quê |
+|---|---|---|
+| `src/smartatendy.rs` | 1, 3, 4, 5, 7, 9, 10 e a senha | **Novo.** Os nomes; o servidor e a chave da compilação (`env!("RENDEZVOUS_SERVER")` e `env!("RS_PUB_KEY")`: sem eles, ou com um servidor ou a chave do RustDesk, o crate não compila, com a mensagem do motivo); `aplicar()`, que faz o papel do custom.txt do RustDesk (nome interno, servidor e chave fixos, sem atualização, e no modo cliente: bandeja escondida, configurações bloqueadas, só entrada, senha só a definida pelo agente, aprovação só por senha, janela de conexão sempre visível, permissões padrão); `modo_cliente()` (a marca `modo-cliente.txt` ao lado do executável); `instalacao_do_cliente()`; `ler_senha_da_entrada()`; `atender_sessao()`. |
+| `src/lib.rs` | — | `pub mod smartatendy;`. |
+| `src/common.rs`, `load_custom_client` | 1, 3, 5, 7, 9 | Chama `smartatendy::aplicar()` e não lê o custom.txt (a configuração assinada pela chave do RustDesk). É a função que o original chama no começo de cada processo (`core_main`, `flutter_ffi::initialize`), antes de ler a configuração. |
+| `src/common.rs`, `do_check_software_update` | 4 | Volta sem perguntar ao `api.rustdesk.com`: nunca há versão nova do original para oferecer. (O `check_software_update` já não roda num cliente personalizado; este cobre a atualização automática e a manual.) |
+| `src/lang.rs`, `translate` | 1 | O "RustDesk" dos textos traduzidos vira `SmartAtendy` (o nome que aparece), e não o nome interno. |
+| `src/flutter_ffi.rs`, `main_get_app_name_sync` | 1 | Devolve `SmartAtendy`: é o que o Flutter usa nos títulos e textos. O `main_get_app_name` (o da pasta de instalação) continua o interno. Só muda o corpo da função: a ponte gerada não muda. |
+| `src/flutter.rs`, `get_rustdesk_app_name` | 1 | Devolve `SmartAtendy`: o título da janela que o `main.cpp` do Flutter cria e procura (tem de ser o mesmo do Flutter). |
+| `src/platform/windows.rs`, `get_install_info_with_subkey` | 5 | No modo cliente, a instalação é a pasta e o executável de agora (a do instalador do agente, `%ProgramFiles%\SmartAtendy\remoto\`), e não `%ProgramFiles%\{APP_NAME}\{APP_NAME}.exe`. Com isso o `is_installed()` do original vale ali, e o `--password` funciona (ele exige instalado e administrador). |
+| `src/core_main.rs`, `core_main` | 5 | No modo cliente, sem argumento, com um endereço `smartatendy-remoto://`, com `--connect` e afins ou com `--install`, o processo sai sem abrir janela: não há janela principal nem conexão de saída. Os comandos (`--service`, `--server`, `--cm`, `--get-id`, `--password`, `--sessao-windows`, `--version`) seguem. |
+| `src/core_main.rs`, `--sessao-windows N` | 10 | **Novo comando.** Chama `smartatendy::atender_sessao`: confere que quem chama é o SYSTEM, que o serviço `SmartAtendyRemoto` roda, que a troca de sessão está ligada (`share_rdp`, ligada por padrão) e que a sessão N está aberta, e manda ao serviço a mesma mensagem que o RustDesk manda quando o técnico escolhe a sessão na lista (`ipc::connect_to_user_session`, `Data::UserSid`). O serviço reabre o `--server` na sessão N e fica nela enquanto ela existir (`stored_usid` do `run_service`). Sai com 0 (e `Done!`) se mandou; com 1 se não. |
+| `src/core_main.rs`, `--password` | senha | `--password -` lê a senha de uma linha da entrada padrão (sem o `\r\n` do fim), e o resto segue igual ao original: código 0 e `Done!`. `--password SENHA` continua como no original. Sem linha na entrada: `No password on standard input!`. |
+
+Sobre a alteração 10: a mudança ficou pequena porque o serviço do RustDesk já sabe trocar de sessão (é o que ele
+faz quando o técnico escolhe a sessão na lista, depois de autorizado). O fork só expõe essa troca ao agente, pela
+linha de comando, antes de a senha ir para o técnico. Continua uma sessão remota por máquina de cada vez: a troca
+reabre o `--server` na sessão nova, o que derruba uma conexão que estivesse aberta.
+
 ## Construção (GitHub Actions)
 
 | Arquivo | O que mudou e por quê |
