@@ -10,6 +10,23 @@ Este é o **Remoto** do SmartAtendy: um fork do RustDesk rebatizado, sob a AGPL-
 - Especificação: `docs/fork/fork-rustdesk.md` do repositório `smartatendy` (as alterações 1 a 10 e a pendência
   da senha pela entrada padrão).
 
+## Resumo
+
+| # | Alteração | Arquivos |
+|---|---|---|
+| 1 | Nome SmartAtendy, executável `smartatendy-remoto.exe` | `src/smartatendy.rs`, `src/common.rs`, `src/lang.rs`, `src/flutter.rs`, `src/flutter_ffi.rs`, `flutter/windows/CMakeLists.txt`, `flutter/windows/runner/Runner.rc` |
+| 2 | Ícones e cores | `res/smartatendy.svg` (novo), `res/icon.ico`, `res/tray-icon.ico`, `flutter/windows/runner/resources/app_icon.ico`, `flutter/assets/icon.svg`, `res/*.png`, `res/scalable.svg`, `flutter/lib/common.dart` (`MyTheme`), `flutter/lib/desktop/pages/server_page.dart` |
+| 3 | Servidor e chave embutidos na compilação | `src/smartatendy.rs` (`env!`), `src/common.rs` (`load_custom_client`), `.github/workflows/smartatendy.yml` |
+| 4 | Sem links do RustDesk, sem verificação de atualização | `src/common.rs` (`do_check_software_update`), `src/smartatendy.rs`, `flutter/lib/desktop/pages/desktop_setting_page.dart`, `flutter/lib/desktop/pages/install_page.dart` |
+| 5 | Modo cliente | `src/smartatendy.rs`, `src/core_main.rs`, `src/platform/windows.rs` (`get_install_info_with_subkey`), `.github/workflows/smartatendy.yml` (`modo-cliente.txt`) |
+| 6 | Janela de conexão: "SmartAtendy — {técnico} conectado", Encerrar, código 2 | `flutter/lib/desktop/pages/server_page.dart` |
+| 7 | Permissões padrão do modo cliente | `src/smartatendy.rs` |
+| 8 | Esquema `smartatendy-remoto://` | `src/common.rs` (`get_uri_prefix`), `src/platform/windows.rs`, `src/core_main.rs` |
+| 9 | Serviço `SmartAtendyRemoto` | `src/smartatendy.rs` (`NOME_INTERNO`, o `APP_NAME`) |
+| 10 | `--sessao-windows N` | `src/smartatendy.rs` (`atender_sessao`), `src/core_main.rs` |
+| — | `--password -` (a senha pela entrada padrão) | `src/smartatendy.rs` (`ler_senha_da_entrada`), `src/core_main.rs` |
+| — | Construção | `.github/workflows/smartatendy.yml` (novo); 8 workflows do original apagados |
+
 ## Como as mudanças estão feitas
 
 - **Mexer o mínimo no núcleo.** O que dá para pôr num lugar só está em `src/smartatendy.rs` (nomes, servidor e
@@ -18,7 +35,7 @@ Este é o **Remoto** do SmartAtendy: um fork do RustDesk rebatizado, sob a AGPL-
   (senha pela entrada padrão)`), para achar todas com:
 
   ```
-  git grep -n "SmartAtendy (" -- src flutter libs res build.rs Cargo.toml
+  git grep -n "SmartAtendy (" -- src flutter .github
   ```
 
 - **Sincronização** (mensal, ou quando sair correção de segurança):
