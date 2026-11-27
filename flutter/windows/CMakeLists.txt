@@ -4,7 +4,8 @@ project(rustdesk LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "rustdesk")
+# SmartAtendy (alteração 1): o executável é smartatendy-remoto.exe.
+set(BINARY_NAME "smartatendy-remoto")
 
 # Explicitly opt into modern CMake behaviors to avoid warnings with recent
 # versions of CMake.

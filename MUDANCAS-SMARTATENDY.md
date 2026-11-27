@@ -65,6 +65,41 @@ faz quando o técnico escolhe a sessão na lista, depois de autorizado). O fork 
 linha de comando, antes de a senha ir para o técnico. Continua uma sessão remota por máquina de cada vez: a troca
 reabre o `--server` na sessão nova, o que derruba uma conexão que estivesse aberta.
 
+## Alteração 1: o executável e os recursos do Windows
+
+| Arquivo | O que mudou |
+|---|---|
+| `flutter/windows/CMakeLists.txt` | `BINARY_NAME` = `smartatendy-remoto`: o build do Flutter já sai como `smartatendy-remoto.exe` (o `librustdesk.dll` ao lado não muda de nome; o `main.cpp` o carrega por esse nome). |
+| `flutter/windows/runner/Runner.rc` | As informações do arquivo: `ProductName` SmartAtendy, `FileDescription` SmartAtendy Remoto, `InternalName` e `OriginalFilename` do executável novo, `CompanyName` SmartAtendy. O aviso de autoria (`LegalCopyright` da Purslane Tech) fica, com "Modificado para o SmartAtendy (AGPL-3.0)". |
+
+Não mudou: o `[package.metadata.winres]` do `Cargo.toml` (só vale na construção Sciter, com a feature `inline`, que
+o fork não usa) e o nome do crate e da biblioteca (`rustdesk`/`librustdesk`), que não aparecem para ninguém e
+mexeriam em muitos lugares.
+
+O Remoto do técnico, se instalado pelo próprio instalador do RustDesk (`--install`), é copiado como
+`%ProgramFiles%\SmartAtendyRemoto\SmartAtendyRemoto.exe`: o original renomeia o executável para o nome interno
+na instalação. O do cliente não passa por isso (quem instala é o instalador do agente).
+
+## Alteração 2: ícones e cores
+
+A marca é a do modelo do agente (`prototipo/modelo-agente.html` do `smartatendy`, a constante `MARCA`: o quadrado
+roxo `#6D5DFC` com o balão, o fone e o "certo" verde), guardada como `res/smartatendy.svg`. Os PNG e ICO saem dela,
+rasterizada em 1024 px e reduzida.
+
+| Arquivo | O que mudou |
+|---|---|
+| `res/smartatendy.svg` | **Novo.** A marca, a fonte dos outros (o `.gitignore` do original ignora `*svg`: foi adicionado com `git add -f`). |
+| `res/icon.ico` | 16 a 256 px. |
+| `flutter/windows/runner/resources/app_icon.ico` | O ícone do executável, 16 a 256 px. |
+| `res/tray-icon.ico` | O da bandeja (só aparece no Remoto do técnico), 16 a 48 px. |
+| `flutter/assets/icon.svg` | O ícone dentro das telas (`loadIcon`). |
+| `res/icon.png`, `res/32x32.png`, `res/64x64.png`, `res/128x128.png`, `res/128x128@2x.png`, `res/scalable.svg` | A mesma marca nos tamanhos do original (Linux e pacotes; não entram no Windows, mas não ficam com o logo do RustDesk). |
+| `flutter/lib/common.dart`, `MyTheme` | `accent`, `accent50`, `accent80`, `button` e `idColor` com as cores do SmartAtendy (`#5B4BE6`, a cor de ação do modelo, e `#6D5DFC`, a da marca). |
+
+Ficaram com o logo do RustDesk, fora do Windows: `res/mac-icon.png`, `res/mac-tray-*.png`, `res/logo.svg`,
+`res/logo-header.svg`, `res/design.svg`, `res/rustdesk-banner.svg` (macOS, a tela Sciter e o README). Trocar
+quando houver o build do técnico para macOS.
+
 ## Alteração 8: o esquema `smartatendy-remoto://`
 
 O original deriva o esquema do nome do aplicativo em minúsculas (daria `smartatendyremoto://`). Agora vem de

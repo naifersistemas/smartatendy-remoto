@@ -89,13 +89,14 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "Purslane Tech Pte. Ltd." "\0"
-            VALUE "FileDescription", "RustDesk Remote Desktop" "\0"
+            // SmartAtendy (alteração 1): o nome e o executável do SmartAtendy; o aviso de autoria fica (AGPL-3.0).
+            VALUE "CompanyName", "SmartAtendy" "\0"
+            VALUE "FileDescription", "SmartAtendy Remoto" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "rustdesk" "\0"
-            VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved." "\0"
-            VALUE "OriginalFilename", "rustdesk.exe" "\0"
-            VALUE "ProductName", "RustDesk" "\0"
+            VALUE "InternalName", "smartatendy-remoto" "\0"
+            VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. Modificado para o SmartAtendy (AGPL-3.0)." "\0"
+            VALUE "OriginalFilename", "smartatendy-remoto.exe" "\0"
+            VALUE "ProductName", "SmartAtendy" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
