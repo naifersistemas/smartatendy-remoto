@@ -421,7 +421,10 @@ jobs:
         run: |
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             mkdir existente
-            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$PACOTE.sha256" --dir existente
+            if ! gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$PACOTE.sha256" --dir existente; then
+              echo "::error::A release $TAG já existe sem o $PACOTE.sha256 (criada à mão?). Quem cria a release é este job: apague a release na página do GitHub (a tag fica) e rode o workflow da tag de novo."
+              exit 1
+            fi
             if [ "$(cut -d' ' -f1 "existente/$PACOTE.sha256")" = "$(cut -d' ' -f1 "$PACOTE.sha256")" ]; then
               echo "::notice::A release $TAG já existe com este mesmo pacote ($(cut -d' ' -f1 "$PACOTE.sha256"))."
               exit 0
