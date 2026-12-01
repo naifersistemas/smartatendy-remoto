@@ -1,9 +1,15 @@
 # SmartAtendy: a construção do Remoto (o fork do RustDesk) para o Windows x64 do cliente.
 #
 # Enxuto, a partir de flutter-build.yml e bridge.yml do original (MUDANCAS-SMARTATENDY.md, "Construção"):
-# só o cliente Windows x64, sem pacote .msi, sem o empacotador portátil, sem publicação e sem os secrets
-# do RustDesk. O resultado é a pasta do Remoto (smartatendy-remoto.exe e o que ele precisa ao lado), que o
-# instalador do agente leva para %ProgramFiles%\SmartAtendy\remoto\ (ADR 0031).
+# só o cliente Windows x64, sem pacote .msi, sem o empacotador portátil e sem os secrets do RustDesk. O
+# resultado é a pasta do Remoto (smartatendy-remoto.exe e o que ele precisa ao lado), que o instalador do
+# agente leva para %ProgramFiles%\SmartAtendy\remoto\ (ADR 0031).
+#
+# Release: só pela tag da versão do fork ({versao_original}-sa.{n}, a mesma do SA_VERSAO abaixo e do
+# smartatendy::VERSAO), que só o Leandro cria. O último job publica a pasta como
+# smartatendy-remoto-{versao}-windows-x64.zip (os arquivos na raiz) e o .sha256 ao lado. É desse .zip que o
+# CI do agente baixa o Remoto, conferido pelo SHA-256 do pino (agente/instalador/remoto.json do smartatendy).
+# O artefato do Actions vence; a release fica.
 #
 # Servidor e chave (alteração 3): vêm das VARIÁVEIS do repositório RENDEZVOUS_SERVER e RS_PUB_KEY
 # (Settings > Secrets and variables > Actions > Variables). Sem elas, o primeiro job para com uma mensagem
@@ -20,6 +26,9 @@ on:
   push:
     branches:
       - smartatendy
+    # A tag da release (só a do fork: as do original, como 1.5.3, não casam).
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+-sa.[0-9]+"
 
 permissions:
   contents: read
@@ -91,6 +100,31 @@ jobs:
           fi
           echo "Servidor: $servidor"
           echo "Chave: ${chave:0:6}… (44 caracteres)"
+
+      # A versão do fork está em dois lugares (o SA_VERSAO acima e o smartatendy::VERSAO); na tag, ela também
+      # tem de ser a da tag. Conferido aqui, antes da compilação longa.
+      - name: Só o src/smartatendy.rs (a versão do fork)
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          sparse-checkout: src/smartatendy.rs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Conferir a versão do fork (e a tag, na release)
+        shell: bash
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          codigo="$(tr -d '\r' < src/smartatendy.rs | sed -n 's/^pub const VERSAO: &str = "\(.*\)";$/\1/p')"
+          if [ "$codigo" != "$SA_VERSAO" ]; then
+            echo "::error title=Versão do fork::O SA_VERSAO do workflow ($SA_VERSAO) não é o smartatendy::VERSAO de src/smartatendy.rs ($codigo)."
+            exit 1
+          fi
+          if [ -n "$TAG" ] && [ "$TAG" != "$SA_VERSAO" ]; then
+            echo "::error title=Tag da release::A tag $TAG não é a versão do fork ($SA_VERSAO): a release sai só pela tag da versão."
+            exit 1
+          fi
+          echo "Versão do fork: $SA_VERSAO"
 
   ponte:
     # O bridge.yml do original só para o Flutter 3.24.5 do Windows x64 (o de 3.44 é do arm64), e com o
@@ -340,3 +374,62 @@ jobs:
           path: smartatendy-remoto
           retention-days: 5
           if-no-files-found: error
+
+  release:
+    # Só no push da tag da versão (o conferir já viu que a tag é o SA_VERSAO). É o único job que escreve no
+    # repositório: o GITHUB_TOKEN com contents: write só aqui.
+    name: Release da tag (o .zip e o .sha256)
+    needs: windows-x64
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: A pasta do Remoto (o artefato do job anterior)
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: smartatendy-remoto-${{ env.SA_VERSAO }}-windows-x64
+          path: smartatendy-remoto
+
+      # O .zip sai sempre igual da mesma pasta (a ordem dos arquivos, a data fixa e sem os atributos do
+      # Unix): rodar só este job de novo dá o mesmo SHA-256.
+      - name: O pacote e o SHA-256
+        shell: bash
+        env:
+          TZ: UTC
+        run: |
+          pacote="smartatendy-remoto-${SA_VERSAO}-windows-x64.zip"
+          if [ ! -f smartatendy-remoto/smartatendy-remoto.exe ]; then
+            echo "::error::O artefato não tem o smartatendy-remoto.exe."
+            exit 1
+          fi
+          cd smartatendy-remoto
+          find . -exec touch -h -d '2000-01-01 00:00:00' {} +
+          find . -type f -printf '%P\n' | LC_ALL=C sort | zip -X -D -q "../$pacote" -@
+          cd ..
+          sha256sum "$pacote" > "$pacote.sha256"
+          cat "$pacote.sha256"
+          echo "PACOTE=$pacote" >> "$GITHUB_ENV"
+
+      # A release que já existe não é trocada: o pino do agente guarda o SHA-256 dela. Se o pacote dela é este
+      # mesmo (só este job rodou de novo), passa; se não, a versão é a seguinte (outra tag, -sa.{n+1}).
+      - name: Criar a release (ou conferir a que já existe)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            mkdir existente
+            gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$PACOTE.sha256" --dir existente
+            if [ "$(cut -d' ' -f1 "existente/$PACOTE.sha256")" = "$(cut -d' ' -f1 "$PACOTE.sha256")" ]; then
+              echo "::notice::A release $TAG já existe com este mesmo pacote ($(cut -d' ' -f1 "$PACOTE.sha256"))."
+              exit 0
+            fi
+            echo "::error::A release $TAG já existe com outro pacote. Ela não é trocada (o pino do agente guarda o SHA-256 dela): a versão nova é a tag seguinte (-sa.{n+1})."
+            exit 1
+          fi
+          gh release create "$TAG" "$PACOTE" "$PACOTE.sha256" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "SmartAtendy Remoto $TAG" \
+            --notes "O Remoto do SmartAtendy para o cliente Windows x64 (o fork do RustDesk 1.5.3, AGPL-3.0). O código-fonte desta versão é a tag $TAG deste repositório; as alterações estão em MUDANCAS-SMARTATENDY.md. O .zip tem a pasta do Remoto (os arquivos na raiz), que o instalador do agente leva para %ProgramFiles%\\SmartAtendy\\remoto\\; o .sha256 ao lado é o que vai no pino do agente."
+          echo "::notice::Release $TAG criada: $(cat "$PACOTE.sha256")"

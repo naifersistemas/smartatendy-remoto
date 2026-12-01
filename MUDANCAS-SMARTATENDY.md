@@ -26,7 +26,7 @@ Este é o **Remoto** do SmartAtendy: um fork do RustDesk rebatizado, sob a AGPL-
 | 9 | Serviço `SmartAtendyRemoto` | `src/smartatendy.rs` (`NOME_INTERNO`, o `APP_NAME`) |
 | 10 | `--sessao-windows N` | `src/smartatendy.rs` (`atender_sessao`), `src/core_main.rs` |
 | — | `--password -` (a senha pela entrada padrão) | `src/smartatendy.rs` (`ler_senha_da_entrada`), `src/core_main.rs` |
-| — | Construção | `.github/workflows/smartatendy.yml` (novo); 8 workflows do original apagados |
+| — | Construção e release pela tag | `.github/workflows/smartatendy.yml` (novo); 8 workflows do original apagados |
 
 ## Como as mudanças estão feitas
 
@@ -47,7 +47,10 @@ Este é o **Remoto** do SmartAtendy: um fork do RustDesk rebatizado, sob a AGPL-
      `--cm`, `--service`) e os nomes de opção do RustDesk que `src/smartatendy.rs` usa (eles mudam de versão
      para versão).
   4. Subir o `n` de `-sa.{n}` (ou voltar a `1` com a versão nova) em `src/smartatendy.rs` e no workflow.
-  5. Build no Actions, checklist de validação do `docs/fork/fork-rustdesk.md` e a tag `{versao}-sa.{n}`.
+  5. Build no Actions, checklist de validação do `docs/fork/fork-rustdesk.md` e a tag `{versao}-sa.{n}`, que
+     cria a release (abaixo, "Construção").
+  6. No `smartatendy`, o pino do Remoto (`agente/instalador/remoto.json`) com a versão, a tag, o nome do `.zip`
+     e o SHA-256 do `.sha256` da release.
 
 ## Os nomes
 
@@ -169,7 +172,7 @@ cliente não abre endereços (alteração 5).
 
 | Arquivo | O que mudou e por quê |
 |---|---|
-| `.github/workflows/smartatendy.yml` | **Novo.** O build enxuto do Remoto do cliente: só o Windows x64, a partir do `flutter-build.yml` e do `bridge.yml` do original. Dispara por `workflow_dispatch` e por push no branch `smartatendy`. O primeiro job confere as variáveis do repositório `RENDEZVOUS_SERVER` e `RS_PUB_KEY` (alteração 3) e para com uma mensagem clara se faltarem, se apontarem para o RustDesk ou se a chave não tiver o formato do `id_ed25519.pub`. Gera a ponte Flutter-Rust só para o Flutter 3.24.5, compila, põe a marca do modo cliente (`modo-cliente.txt`, alteração 5) ao lado do executável, confere o `smartatendy-remoto.exe --version` e guarda a pasta por 5 dias. Sem `.msi`, sem empacotador portátil, sem publicação, sem os secrets do RustDesk. A assinatura está preparada e só liga com os secrets `SA_ASSINATURA_PFX` (o `.pfx` em base64) e `SA_ASSINATURA_SENHA`. |
+| `.github/workflows/smartatendy.yml` | **Novo.** O build enxuto do Remoto do cliente: só o Windows x64, a partir do `flutter-build.yml` e do `bridge.yml` do original. Dispara por `workflow_dispatch` e por push no branch `smartatendy`. O primeiro job confere as variáveis do repositório `RENDEZVOUS_SERVER` e `RS_PUB_KEY` (alteração 3) e para com uma mensagem clara se faltarem, se apontarem para o RustDesk ou se a chave não tiver o formato do `id_ed25519.pub`. Gera a ponte Flutter-Rust só para o Flutter 3.24.5, compila, põe a marca do modo cliente (`modo-cliente.txt`, alteração 5) ao lado do executável, confere o `smartatendy-remoto.exe --version` e guarda a pasta por 5 dias. Sem `.msi`, sem empacotador portátil, sem os secrets do RustDesk. A assinatura está preparada e só liga com os secrets `SA_ASSINATURA_PFX` (o `.pfx` em base64) e `SA_ASSINATURA_SENHA`. **Release pela tag (desde a `1.5.3-sa.2`):** o workflow também roda no push da tag da versão do fork (`{versao_original}-sa.{n}`, como `1.5.3-sa.2`; as tags do original, como `1.5.3`, não casam), que só o Leandro cria. O `conferir` confere, antes da compilação, que o `SA_VERSAO` é o `smartatendy::VERSAO` e, na tag, que a tag é essa versão. O último job (`release`, o único com `contents: write`) faz da pasta o `smartatendy-remoto-{versao}-windows-x64.zip` (os arquivos na raiz, sempre o mesmo `.zip` da mesma pasta) e cria a release da tag com ele e o `.sha256` ao lado. A release que já existe não é trocada: com o mesmo pacote, o job passa; com outro, para (a versão nova é a tag seguinte). É desse `.zip` que o CI do agente baixa o Remoto, conferido pelo SHA-256 do pino (`agente/instalador/remoto.json` do `smartatendy`); o artefato do Actions vence, e a release fica. |
 | `.github/workflows/ci.yml`, `flutter-ci.yml`, `flutter-nightly.yml`, `flutter-tag.yml`, `fdroid.yml`, `playground.yml`, `clear-cache.yml`, `update-webpki-roots.yml` | **Apagados no branch.** São os workflows do original que disparam sozinhos (push, pull request, tag, agenda ou à mão) e constroem, publicam ou usam os secrets do RustDesk. Nada deles serve ao fork. Na sincronização, continuam apagados. |
 | `.github/workflows/flutter-build.yml`, `bridge.yml`, `third-party-RustDeskTempTopMostWindow.yml` | **Mantidos sem mudança.** Só rodam chamados por outro workflow (`workflow_call`), e nenhum workflow do branch os chama; ficam como referência para a sincronização. |
 
