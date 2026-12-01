@@ -31,7 +31,7 @@ concurrency:
 env:
   # A versão do RustDesk que o fork segue e a do fork ({versao_original}-sa.{n}).
   VERSION: "1.5.3"
-  SA_VERSAO: "1.5.3-sa.1"
+  SA_VERSAO: "1.5.3-sa.2"
   # Os mesmos do flutter-build.yml e do bridge.yml do original na 1.5.3.
   SCITER_RUST_VERSION: "1.75"
   RUST_VERSION: "1.75"

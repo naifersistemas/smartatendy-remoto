@@ -4,9 +4,10 @@ Este é o **Remoto** do SmartAtendy: um fork do RustDesk rebatizado, sob a AGPL-
 
 - Repositório: `naifersistemas/smartatendy-remoto`, branch **`smartatendy`**, feito a partir da tag **`1.5.3`** do
   `rustdesk/rustdesk` (o remoto `upstream`). O `master` fica como o do original e não é usado.
-- Versão: **`1.5.3-sa.1`** (`{versao_original}-sa.{n}`). A versão que o programa informa aos outros RustDesk
+- Versão: **`1.5.3-sa.2`** (`{versao_original}-sa.{n}`). A versão que o programa informa aos outros RustDesk
   (`--version`, o `Cargo.toml` e o `pubspec.yaml`) continua `1.5.3`: ela entra na negociação entre as pontas, e
-  `1.5.3-sa.1` não é um número que o RustDesk entende.
+  `1.5.3-sa.2` não é um número que o RustDesk entende. A `1.5.3-sa.1` foi a primeira; a `1.5.3-sa.2` muda o
+  fabricante nos recursos do Windows (alteração 1).
 - Especificação: `docs/fork/fork-rustdesk.md` do repositório `smartatendy` (as alterações 1 a 10 e a pendência
   da senha pela entrada padrão).
 
@@ -87,7 +88,7 @@ reabre o `--server` na sessão nova, o que derruba uma conexão que estivesse ab
 | Arquivo | O que mudou |
 |---|---|
 | `flutter/windows/CMakeLists.txt` | `BINARY_NAME` = `smartatendy-remoto`: o build do Flutter já sai como `smartatendy-remoto.exe` (o `librustdesk.dll` ao lado não muda de nome; o `main.cpp` o carrega por esse nome). |
-| `flutter/windows/runner/Runner.rc` | As informações do arquivo: `ProductName` SmartAtendy, `FileDescription` SmartAtendy Remoto, `InternalName` e `OriginalFilename` do executável novo, `CompanyName` SmartAtendy. O aviso de autoria (`LegalCopyright` da Purslane Tech) fica, com "Modificado para o SmartAtendy (AGPL-3.0)". |
+| `flutter/windows/runner/Runner.rc` | As informações do arquivo: `ProductName` SmartAtendy, `FileDescription` SmartAtendy Remoto, `InternalName` e `OriginalFilename` do executável novo, `CompanyName` **Podium Informática** (a razão social, o mesmo fabricante do instalador do agente, o `AppPublisher`; até a `1.5.3-sa.1`, SmartAtendy). O aviso de autoria (`LegalCopyright` da Purslane Tech) fica, com "Modificado para o SmartAtendy (AGPL-3.0)". |
 
 Não mudou: o `[package.metadata.winres]` do `Cargo.toml` (só vale na construção Sciter, com a feature `inline`, que
 o fork não usa) e o nome do crate e da biblioteca (`rustdesk`/`librustdesk`), que não aparecem para ninguém e

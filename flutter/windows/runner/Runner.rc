@@ -90,7 +90,8 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             // SmartAtendy (alteração 1): o nome e o executável do SmartAtendy; o aviso de autoria fica (AGPL-3.0).
-            VALUE "CompanyName", "SmartAtendy" "\0"
+            // O fabricante é a razão social, o mesmo do instalador do agente (AppPublisher), desde a 1.5.3-sa.2.
+            VALUE "CompanyName", "Podium Informática" "\0"
             VALUE "FileDescription", "SmartAtendy Remoto" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "smartatendy-remoto" "\0"
