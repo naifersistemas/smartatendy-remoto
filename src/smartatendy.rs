@@ -38,7 +38,7 @@ pub const ESQUEMA_URI: &str = "smartatendy-remoto";
 
 /// A versão do fork, `{versao_original}-sa.{n}`. A versão que o RustDesk informa às outras pontas continua a
 /// do original (`crate::VERSION`), porque entra na negociação entre elas.
-pub const VERSAO: &str = "1.5.3-sa.2";
+pub const VERSAO: &str = "1.5.3-sa.3";
 
 /// A marca do modo cliente (alteração 5): um arquivo com este nome na pasta do executável.
 pub const MARCA_DO_MODO_CLIENTE: &str = "modo-cliente.txt";

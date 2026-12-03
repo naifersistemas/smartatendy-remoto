@@ -582,8 +582,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       String? link,
       bool? closeButton,
       String? closeOption}) {
+    // SmartAtendy (alteração 11): o cartão de instalar (install_tip) aparece mesmo com os cartões de ajuda
+    // escondidos (hide-help-cards, alteração 4). No modo cliente a instalação é bloqueada e não há janela.
     if (bind.mainGetBuildinOption(key: kOptionHideHelpCards) == 'Y' &&
-        content != 'install_daemon_tip') {
+        content != 'install_daemon_tip' &&
+        content != 'install_tip') {
       return const SizedBox();
     }
     void closeCard() async {

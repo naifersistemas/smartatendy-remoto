@@ -26,11 +26,14 @@ windows = { version = "0.61", features = [
 ] }
 native-windows-gui = {version = "1.0", default-features = false, features = ["animation-timer", "image-decoder"]}
 
+# SmartAtendy (alteração 11): o instalador do Remoto (smartatendy-remoto-instalador.exe) mostra o nome e o
+# fabricante do SmartAtendy nas propriedades do arquivo, como o smartatendy-remoto.exe (alteração 1, Runner.rc).
 [package.metadata.winres]
-LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."
-ProductName = "RustDesk"
-OriginalFilename = "rustdesk.exe"
-FileDescription = "RustDesk Remote Desktop"
+LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. Modificado para o SmartAtendy (AGPL-3.0)."
+ProductName = "SmartAtendy"
+CompanyName = "Podium Informática"
+OriginalFilename = "smartatendy-remoto-instalador.exe"
+FileDescription = "SmartAtendy Remoto (instalador)"
 #ProductVersion = ""
 
 [target.'cfg(target_os="windows")'.build-dependencies]

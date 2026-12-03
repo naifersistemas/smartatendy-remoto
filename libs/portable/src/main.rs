@@ -37,6 +37,20 @@ fn app_dir_name(exe: &str) -> String {
         .unwrap_or_else(|| APP_PREFIX.to_owned())
 }
 
+// SmartAtendy (alteração 11): o instalador do Remoto se chama smartatendy-remoto-instalador.exe (o nome é
+// contrato: o painel aponta para ele na release do fork). Dois cliques nele abrem direto a instalação, como
+// os nomes terminados em install.exe do original. A segunda cópia que o navegador baixa,
+// "smartatendy-remoto-instalador (1).exe", também vale.
+const INSTALADOR_DO_SMARTATENDY: &str = "smartatendy-remoto-instalador";
+
+fn e_o_instalador_do_smartatendy(exe: &str) -> bool {
+    Path::new(&exe.replace('\\', "/"))
+        .file_name()
+        .and_then(|name| name.to_str())
+        .map(|name| name.trim().to_lowercase())
+        .is_some_and(|name| name.starts_with(INSTALADOR_DO_SMARTATENDY) && name.ends_with(".exe"))
+}
+
 fn is_timestamp_matches(dir: &Path, ts: &mut u64) -> bool {
     let Ok(app_metadata) = std::str::from_utf8(APP_METADATA) else {
         return true;
@@ -283,7 +297,10 @@ fn main() -> Result<(), String> {
         }
         i += 1;
     }
-    let click_setup = args.is_empty() && arg_exe.to_lowercase().ends_with("install.exe");
+    // SmartAtendy (alteração 11): também o instalador do Remoto (e_o_instalador_do_smartatendy).
+    let click_setup = args.is_empty()
+        && (arg_exe.to_lowercase().ends_with("install.exe")
+            || e_o_instalador_do_smartatendy(&arg_exe));
     #[cfg(windows)]
     let quick_support = args.is_empty() && win::is_quick_support_exe(&arg_exe);
     #[cfg(not(windows))]
@@ -400,5 +417,26 @@ mod meta_tests {
         assert_eq!(resolve_within(base, "C:\\Windows\\System32\\x.dll"), None);
         assert_eq!(resolve_within(base, "."), None);
         assert_eq!(resolve_within(base, ""), None);
+    }
+
+    // SmartAtendy (alteração 11).
+    #[test]
+    fn instalador_do_smartatendy_abre_a_instalacao() {
+        assert!(e_o_instalador_do_smartatendy(
+            "C:\\Users\\a\\Downloads\\smartatendy-remoto-instalador.exe"
+        ));
+        assert!(e_o_instalador_do_smartatendy(
+            "C:\\Users\\a\\Downloads\\SmartAtendy-Remoto-Instalador (1).exe"
+        ));
+        assert!(e_o_instalador_do_smartatendy("smartatendy-remoto-instalador.exe"));
+        assert!(!e_o_instalador_do_smartatendy(
+            "C:\\Program Files\\SmartAtendy\\remoto\\smartatendy-remoto.exe"
+        ));
+        assert!(!e_o_instalador_do_smartatendy(
+            "C:\\smartatendy-remoto-instalador\\smartatendy-remoto.exe"
+        ));
+        assert!(!e_o_instalador_do_smartatendy(
+            "C:\\Users\\a\\smartatendy-remoto-instalador.zip"
+        ));
     }
 }
